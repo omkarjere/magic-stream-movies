@@ -17,6 +17,8 @@ func main() {
 	})
 
 	router.GET("/movies", controller.GetMovies())
+	router.GET("/movies/:imdb_id", controller.GetMovie())
+	router.POST("/movies", controller.AddMovie())
 
 	if err := router.Run(":8080"); err != nil {
 		fmt.Println("Failed to start server, ", err)
