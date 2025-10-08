@@ -22,6 +22,7 @@ func main() {
 
 	// Auth Routes
 	router.POST("/auth/register", controller.RegisterUser())
+	router.POST("/auth/login", controller.UserLogin())
 
 	if err := router.Run(":8080"); err != nil {
 		fmt.Println("Failed to start server, ", err)
