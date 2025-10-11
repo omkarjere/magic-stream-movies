@@ -15,8 +15,6 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-var userCollection *mongo.Collection = database.OpenCollection("users")
-
 func HashPassword(password string) (string, error) {
 	HashPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 
@@ -27,7 +25,7 @@ func HashPassword(password string) (string, error) {
 	return string(HashPassword), nil
 }
 
-func RegisterUser() gin.HandlerFunc {
+func RegisterUser(client *mongo.Client) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var user models.User
 
@@ -53,6 +51,8 @@ func RegisterUser() gin.HandlerFunc {
 
 		var ctx, cancel = context.WithTimeout(context.Background(), 100*time.Second)
 		defer cancel()
+
+		var userCollection *mongo.Collection = database.OpenCollection("users", client)
 
 		// Validate unique email validation
 		count, err := userCollection.CountDocuments(ctx, bson.M{"email": user.Email})
@@ -83,7 +83,7 @@ func RegisterUser() gin.HandlerFunc {
 	}
 }
 
-func UserLogin() gin.HandlerFunc {
+func UserLogin(client *mongo.Client) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var userLogin models.UserLogin
 
@@ -96,6 +96,7 @@ func UserLogin() gin.HandlerFunc {
 		defer cancel()
 
 		var user models.User
+		var userCollection *mongo.Collection = database.OpenCollection("users", client)
 
 		err := userCollection.FindOne(ctx, bson.M{"email": userLogin.Email}).Decode(&user)
 
@@ -118,7 +119,7 @@ func UserLogin() gin.HandlerFunc {
 			return
 		}
 
-		err = utils.UpdateAllTokens(user.UserID, token, refrehToken)
+		err = utils.UpdateAllTokens(user.UserID, token, refrehToken, client)
 
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update tokens"})
